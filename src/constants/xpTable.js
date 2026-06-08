@@ -1,0 +1,16 @@
+export const XP = {
+  checkin:    5,
+  wakeUp:     15,
+  leitura:    10,
+  q20:        5,
+  q50:        15,
+  q100:       30,
+  revisao:    5,
+  livro:      10,
+  caminhada:  8,
+  dormir:     10,
+  modoMin:    3,
+  dxpsi:      15,
+  feedback:   5,
+  dominioBônus: 20,
+};

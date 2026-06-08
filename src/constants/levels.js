@@ -1,0 +1,17 @@
+export const LEVELS = [
+  { lv: 1,  name: "Interno Curioso",       icon: "🌱", xp: 0     },
+  { lv: 2,  name: "Interno Determinado",   icon: "📖", xp: 80    },
+  { lv: 3,  name: "R1 Focado",             icon: "🔬", xp: 200   },
+  { lv: 4,  name: "R1 Consistente",        icon: "⚡", xp: 380   },
+  { lv: 5,  name: "R2 Analítico",          icon: "🧩", xp: 600   },
+  { lv: 6,  name: "R2 Avançado",           icon: "🎯", xp: 900   },
+  { lv: 7,  name: "R3 Refinado",           icon: "🔥", xp: 1300  },
+  { lv: 8,  name: "R3 Dominante",          icon: "💡", xp: 1800  },
+  { lv: 9,  name: "Especialista",          icon: "🏅", xp: 2400  },
+  { lv: 10, name: "Mestre dos Critérios",  icon: "⭐", xp: 3100  },
+  { lv: 11, name: "Psiquiatra Emergente",  icon: "🌟", xp: 3900  },
+  { lv: 12, name: "Clínico Refinado",      icon: "💎", xp: 4800  },
+  { lv: 13, name: "Perito Diagnóstico",    icon: "👑", xp: 5800  },
+  { lv: 14, name: "Mestre da ABP",         icon: "🏆", xp: 6900  },
+  { lv: 15, name: "Lenda da Psiquiatria",  icon: "🧠", xp: 8100  },
+];
