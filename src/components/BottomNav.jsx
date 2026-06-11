@@ -5,10 +5,11 @@ const TABS = [
   { id: 'progress', icon: '📊', label: 'Estudo'  },
   { id: 'book',     icon: '📄', label: 'Resumos' },
   { id: 'chat',     icon: '💬', label: 'ARIA'    },
+  { id: 'settings', icon: '⚙️', label: 'Config'  },
 ];
 
 export default function BottomNav({ view, onNav, hasCheckin, pendingReviews }) {
-  if (view === 'chat') return null;
+  if (['chat', 'study-timer', 'alarm', 'performance'].includes(view)) return null;
 
   return (
     <nav className="bottom-nav">
@@ -16,7 +17,7 @@ export default function BottomNav({ view, onNav, hasCheckin, pendingReviews }) {
         {TABS.map(tab => {
           const active = view === tab.id;
           const badge =
-            (tab.id === 'plan'     && !hasCheckin)      ? '!' :
+            (tab.id === 'plan'     && !hasCheckin)        ? '!' :
             (tab.id === 'progress' && pendingReviews > 0) ? pendingReviews :
             null;
 
@@ -27,12 +28,12 @@ export default function BottomNav({ view, onNav, hasCheckin, pendingReviews }) {
               style={{
                 background: 'none', border: 'none', cursor: 'pointer',
                 display: 'flex', flexDirection: 'column', alignItems: 'center',
-                gap: '2px', padding: '0.25rem 0.4rem', position: 'relative',
+                gap: '2px', padding: '0.25rem 0.3rem', position: 'relative',
                 minWidth: 0,
               }}
             >
               <span style={{
-                fontSize: '1.25rem',
+                fontSize: '1.15rem',
                 opacity: active ? 1 : 0.4,
                 transform: active ? 'scale(1.1)' : 'scale(1)',
                 transition: 'all 0.2s', display: 'block',
@@ -40,7 +41,7 @@ export default function BottomNav({ view, onNav, hasCheckin, pendingReviews }) {
                 {tab.icon}
               </span>
               <span style={{
-                fontSize: '0.58rem', fontWeight: 600,
+                fontSize: '0.52rem', fontWeight: 600,
                 color: active ? '#a78bfa' : 'var(--dim)',
                 transition: 'color 0.2s', whiteSpace: 'nowrap',
               }}>
@@ -48,12 +49,12 @@ export default function BottomNav({ view, onNav, hasCheckin, pendingReviews }) {
               </span>
               {badge !== null && (
                 <span style={{
-                  position: 'absolute', top: 0, right: '0.2rem',
+                  position: 'absolute', top: 0, right: '0.15rem',
                   background: '#ef4444', color: '#fff',
-                  fontSize: '0.6rem', fontWeight: 700,
-                  borderRadius: '999px', minWidth: '1rem', height: '1rem',
+                  fontSize: '0.55rem', fontWeight: 700,
+                  borderRadius: '999px', minWidth: '0.9rem', height: '0.9rem',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  padding: '0 0.2rem',
+                  padding: '0 0.15rem',
                 }}>
                   {badge}
                 </span>

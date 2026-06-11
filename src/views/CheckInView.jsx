@@ -39,6 +39,15 @@ const STEPS = [
     placeholder: 'Ex: Pagar conta, ligar para mãe... (opcional)',
     optional: true,
   },
+  {
+    key: 'studyMethod', title: 'Método de estudo hoje?', type: 'choice',
+    options: [
+      { val: 'pomodoro',  emoji: '🍅', label: 'Pomodoro',   desc: '25 min foco + 5 min pausa'   },
+      { val: 'ultradian', emoji: '🌊', label: 'Ultradian',  desc: '90 min foco + 20 min pausa ← recomendado' },
+      { val: 'deepwork',  emoji: '💼', label: 'Deep Work',  desc: '52 min foco + 17 min pausa'  },
+      { val: 'livre',     emoji: '🔓', label: 'Livre',      desc: 'Sem timer, no seu ritmo'     },
+    ],
+  },
 ];
 
 const DAY_TYPE_MAP = {
@@ -55,7 +64,7 @@ export default function CheckInView({ onComplete, agendaToday = [] }) {
   const current = STEPS[step];
 
   // Agenda-derived suggestion for dayType step
-  const agendaSuggestion = agendaToday.length > 0 ? (() => {
+  const agendaSuggestion = agendaToday.length > 0 && current.key === 'dayType' ? (() => {
     const { type, label } = calcDayType(agendaToday);
     const events = [...agendaToday].sort((a, b) => a.startTime.localeCompare(b.startTime));
     const summary = events.map(e => `${e.title} ${e.startTime}–${e.endTime}`).join(' · ');
@@ -76,6 +85,8 @@ export default function CheckInView({ onComplete, agendaToday = [] }) {
   const handleTextNext = (skip = false) => {
     advance(skip ? '' : textVal);
   };
+
+  const isLastStep = step === STEPS.length - 1;
 
   return (
     <div className="scroll-area animate-fadeIn" style={{ padding: '1.5rem 1rem 0' }}>
@@ -115,27 +126,32 @@ export default function CheckInView({ onComplete, agendaToday = [] }) {
       {/* Scale / Choice options */}
       {(current.type === 'scale' || current.type === 'choice') && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {current.options.map(opt => (
-            <button
-              key={opt.val}
-              onClick={() => advance(opt.val)}
-              style={{
-                background: current.key === 'dayType' && agendaSuggestion?.val === opt.val
-                  ? 'var(--card2)'
-                  : 'var(--card)',
-                border: `1px solid ${current.key === 'dayType' && agendaSuggestion?.val === opt.val ? '#4338ca' : 'var(--border)'}`,
-                borderRadius: '0.875rem', padding: '0.875rem 1.25rem',
-                display: 'flex', alignItems: 'center', gap: '0.875rem',
-                cursor: 'pointer', transition: 'border-color 0.2s', textAlign: 'left',
-              }}
-            >
-              <span style={{ fontSize: '1.75rem' }}>{opt.emoji}</span>
-              <div>
-                <div style={{ fontWeight: 600, color: 'var(--text)', fontSize: '1rem' }}>{opt.label}</div>
-                {opt.desc && <div style={{ color: 'var(--muted)', fontSize: '0.8rem', marginTop: '0.1rem' }}>{opt.desc}</div>}
-              </div>
-            </button>
-          ))}
+          {current.options.map(opt => {
+            const isHighlighted = current.key === 'dayType' && agendaSuggestion?.val === opt.val;
+            const isRecommended = current.key === 'studyMethod' && opt.val === 'ultradian';
+            return (
+              <button
+                key={opt.val}
+                onClick={() => advance(opt.val)}
+                style={{
+                  background: isHighlighted || isRecommended ? 'var(--card2)' : 'var(--card)',
+                  border: `1px solid ${isHighlighted ? '#4338ca' : isRecommended ? 'var(--primary)' : 'var(--border)'}`,
+                  borderRadius: '0.875rem', padding: '0.875rem 1.25rem',
+                  display: 'flex', alignItems: 'center', gap: '0.875rem',
+                  cursor: 'pointer', transition: 'border-color 0.2s', textAlign: 'left',
+                }}
+              >
+                <span style={{ fontSize: '1.75rem' }}>{opt.emoji}</span>
+                <div>
+                  <div style={{ fontWeight: 600, color: 'var(--text)', fontSize: '1rem' }}>
+                    {opt.label}
+                    {isRecommended && <span style={{ marginLeft: '0.4rem', fontSize: '0.65rem', color: 'var(--primary)', fontWeight: 800 }}>RECOMENDADO</span>}
+                  </div>
+                  {opt.desc && <div style={{ color: 'var(--muted)', fontSize: '0.8rem', marginTop: '0.1rem' }}>{opt.desc}</div>}
+                </div>
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -151,7 +167,7 @@ export default function CheckInView({ onComplete, agendaToday = [] }) {
             autoFocus
           />
           <div style={{ display: 'flex', gap: '0.75rem' }}>
-            {step === STEPS.length - 1 ? (
+            {isLastStep ? (
               <>
                 <button className="btn-primary" onClick={() => handleTextNext(false)}>Gerar Meu Plano 🚀</button>
                 <button className="btn-secondary" style={{ flex: '0 0 auto', width: 'auto', padding: '0.75rem 1rem' }} onClick={() => handleTextNext(true)}>Pular</button>

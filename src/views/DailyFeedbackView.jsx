@@ -46,7 +46,7 @@ export default function DailyFeedbackView({ todayData, rhythm, onSave, onBack, a
   };
 
   return (
-    <div className="scroll-area animate-fadeIn" style={{ padding: '1.25rem 1rem 0' }}>
+    <div className="scroll-area animate-fadeIn" style={{ paddingTop: '1.25rem', paddingLeft: '1rem', paddingRight: '1rem' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
         <button onClick={onBack} style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: '1.1rem', padding: 0 }}>←</button>
         <h2 style={{ fontSize: '1.3rem', fontWeight: 700 }}>📝 Como foi seu dia?</h2>

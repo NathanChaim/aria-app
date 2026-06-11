@@ -3,6 +3,7 @@ import {
   CATEGORY_CONFIG, getMondayOfWeek, getWeekDays, toDateStr,
   formatDayLabel, isToday, calcDayType, weekHasEvents, newEventId, copyWeekEvents,
 } from '../utils/agendaUtils';
+import TodoView from './TodoView';
 
 const RECURRENCE_OPTIONS = [
   { val: 'none',      label: 'Não repete'     },
@@ -114,7 +115,8 @@ function EventModal({ event, onSave, onDelete, onClose }) {
   );
 }
 
-export default function AgendaView({ agenda, onUpdateAgenda, showToast, unlockAch }) {
+export default function AgendaView({ agenda, onUpdateAgenda, showToast, unlockAch, todoItems = [], setTodoItems, addXP }) {
+  const [activeTab,     setActiveTab]     = useState('agenda');
   const [currentMonday, setCurrentMonday] = useState(() => getMondayOfWeek(new Date()));
   const [selectedDay,   setSelectedDay]   = useState(toDateStr(new Date()));
   const [modal,         setModal]         = useState(null); // null | 'add' | event object
@@ -182,7 +184,42 @@ export default function AgendaView({ agenda, onUpdateAgenda, showToast, unlockAc
   };
 
   return (
-    <div className="scroll-area animate-fadeIn" style={{ padding: '1.25rem 1rem 0' }}>
+    <div className="scroll-area animate-fadeIn" style={{ paddingTop: '1.25rem', paddingLeft: '1rem', paddingRight: '1rem' }}>
+      {/* Sub-tabs */}
+      <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1rem' }}>
+        {[
+          { id: 'agenda', label: '📅 Agenda' },
+          { id: 'todo',   label: `📋 To-Do${todoItems.filter(t => !t.done).length > 0 ? ` (${todoItems.filter(t => !t.done).length})` : ''}` },
+        ].map(tab => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            style={{
+              background: activeTab === tab.id ? 'var(--primary)' : 'var(--card)',
+              border: `1px solid ${activeTab === tab.id ? 'var(--primary)' : 'var(--border)'}`,
+              borderRadius: '0.625rem', padding: '0.45rem 1rem',
+              color: activeTab === tab.id ? '#fff' : 'var(--muted)',
+              fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '0.82rem',
+              cursor: 'pointer', whiteSpace: 'nowrap',
+            }}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Todo sub-view */}
+      {activeTab === 'todo' && (
+        <TodoView
+          todoItems={todoItems}
+          setTodoItems={setTodoItems}
+          addXP={addXP}
+          showToast={showToast}
+          unlockAch={unlockAch}
+        />
+      )}
+
+      {activeTab !== 'agenda' ? null : <>
       {/* Week navigation */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
         <button onClick={prevMonday} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: '0.5rem', color: 'var(--text)', padding: '0.4rem 0.75rem', cursor: 'pointer', fontFamily: 'Outfit, sans-serif', fontWeight: 700 }}>←</button>
@@ -287,6 +324,7 @@ export default function AgendaView({ agenda, onUpdateAgenda, showToast, unlockAc
           onClose={() => setModal(null)}
         />
       )}
+      </>}
     </div>
   );
 }

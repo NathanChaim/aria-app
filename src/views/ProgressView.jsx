@@ -210,13 +210,45 @@ function ChapterModal({ chapter, bookKey, chapterData, dxpsiReports, chapters, o
   );
 }
 
+// ── Progress helpers ─────────────────────────────────────────────────────────
+
+const getChapterProgress = (chapterState, chapterMeta) => {
+  if (!chapterState || chapterState.status === 'pending') {
+    return { pct: 0, color: '#3d4568', barColor: '#3d4568' };
+  }
+  if (chapterState.status === 'done') {
+    return { pct: 100, color: '#10b981', barColor: '#10b981' };
+  }
+  if (chapterState.status === 'reading') {
+    const totalPages = chapterMeta?.pages || 1;
+    const pagesLeft  = chapterState.pagesLeft || 0;
+    const pagesRead  = totalPages - pagesLeft;
+    const pct        = Math.round((pagesRead / totalPages) * 100);
+    return { pct, color: '#f59e0b', barColor: 'linear-gradient(90deg, #f59e0b, #fbbf24)' };
+  }
+  return { pct: 0, color: '#3d4568', barColor: '#3d4568' };
+};
+
+const calcBookProgress = (chaptersData, chaptersMeta) => {
+  let totalPages = 0;
+  let readPages  = 0;
+  for (const meta of chaptersMeta) {
+    const state = chaptersData?.[meta.id];
+    totalPages += meta.pages;
+    if (!state || state.status === 'pending') continue;
+    if (state.status === 'done')    readPages += meta.pages;
+    if (state.status === 'reading') readPages += (meta.pages - (state.pagesLeft || 0));
+  }
+  const pct = totalPages > 0 ? Math.round((readPages / totalPages) * 100) : 0;
+  return { pct, readPages, totalPages };
+};
+
 // ── Book sub-view ────────────────────────────────────────────────────────────
 
 function BookTab({ book, chaptersData, dxpsiReports, chapters, onChapterTap }) {
-  const total      = book.chapters.length;
   const done       = book.chapters.filter(c => chaptersData?.[c.id]?.status === 'done').length;
   const inProgress = book.chapters.filter(c => chaptersData?.[c.id]?.status === 'reading').length;
-  const pct        = Math.round((done / total) * 100);
+  const { pct: bookPct, readPages, totalPages } = calcBookProgress(chaptersData, book.chapters);
 
   return (
     <div>
@@ -226,75 +258,76 @@ function BookTab({ book, chaptersData, dxpsiReports, chapters, onChapterTap }) {
           <span style={{ fontSize: '1.5rem' }}>{book.icon}</span>
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 700 }}>{book.shortLabel}</div>
-            <div style={{ display: 'flex', gap: '0.625rem', fontSize: '0.72rem', color: 'var(--muted)' }}>
-              <span className="mono" style={{ color: '#4ade80' }}>{done}/{total} concluídos</span>
+            <div style={{ display: 'flex', gap: '0.625rem', fontSize: '0.72rem', color: 'var(--muted)', flexWrap: 'wrap' }}>
+              <span className="mono" style={{ color: '#4ade80' }}>{done}/{book.chapters.length} concluídos</span>
               {inProgress > 0 && <span className="mono" style={{ color: '#f59e0b' }}>{inProgress} em progresso</span>}
+              <span className="mono">{readPages.toLocaleString('pt-BR')}/{totalPages.toLocaleString('pt-BR')} p</span>
             </div>
           </div>
-          <span className="mono" style={{ fontWeight: 700, color: pct > 0 ? 'var(--cyan)' : 'var(--muted)', fontSize: '1.1rem' }}>{pct}%</span>
+          <span className="mono" style={{ fontWeight: 700, color: bookPct > 0 ? 'var(--cyan)' : 'var(--muted)', fontSize: '1.1rem' }}>{bookPct}%</span>
         </div>
         <div style={{ height: 5, background: 'var(--border)', borderRadius: '999px', overflow: 'hidden' }}>
-          <div style={{ height: '100%', background: 'linear-gradient(90deg, #8b5cf6, #22d3ee)', width: `${pct}%`, transition: 'width 0.4s ease', borderRadius: '999px' }} />
+          <div style={{ height: '100%', background: 'linear-gradient(90deg, #8b5cf6, #22d3ee)', width: `${bookPct}%`, transition: 'width 0.4s ease', borderRadius: '999px' }} />
         </div>
       </div>
 
       {/* Chapter list */}
       <div className="card" style={{ padding: '0.25rem 0', overflow: 'hidden' }}>
         {book.chapters.map((ch, idx) => {
-          const data     = chaptersData?.[ch.id];
-          const status   = data?.status || 'pending';
-          const info     = STATUS_INFO[status];
-          const group    = getGroupForChapter(ch.id);
-          const domain   = getChapterDomain(ch.id, dxpsiReports);
-          const domLevel = getDominioLevel(domain);
-          const domStyle = domLevel ? DOMINIO_STYLE[domLevel] : null;
-          const hasResume = false; // TODO: hook up pdfMeta
+          const data                              = chaptersData?.[ch.id];
+          const status                            = data?.status || 'pending';
+          const info                              = STATUS_INFO[status];
+          const group                             = getGroupForChapter(ch.id);
+          const domain                            = getChapterDomain(ch.id, dxpsiReports);
+          const domLevel                          = getDominioLevel(domain);
+          const domStyle                          = domLevel ? DOMINIO_STYLE[domLevel] : null;
+          const { pct, color: pctColor, barColor } = getChapterProgress(data, ch);
 
           return (
             <div
               key={ch.id}
               onClick={() => onChapterTap(ch, book.key)}
               style={{
-                display: 'flex', alignItems: 'center', gap: '0.5rem',
                 padding: '0.55rem 0.875rem',
                 borderBottom: idx < book.chapters.length - 1 ? '1px solid var(--border)' : 'none',
                 cursor: 'pointer',
               }}
             >
-              {/* Status icon */}
-              <span style={{ fontSize: '1rem', flexShrink: 0, lineHeight: 1 }}>{info.icon}</span>
-
-              {/* Number */}
-              <span className="mono" style={{ fontSize: '0.68rem', color: 'var(--muted)', flexShrink: 0, minWidth: '1.4rem' }}>{idx + 1}</span>
-
-              {/* Title */}
-              <span style={{
-                flex: 1, fontSize: '0.78rem', lineHeight: 1.35,
-                color: status === 'done' ? 'var(--muted)' : 'var(--text)',
-                textDecoration: status === 'done' ? 'line-through' : 'none',
-              }}>
-                {ch.title}
-              </span>
-
-              {/* Badges */}
-              <div style={{ display: 'flex', gap: '0.3rem', flexShrink: 0 }}>
-                {status === 'reading' && data?.pagesLeft && (
-                  <span className="mono" style={{ fontSize: '0.62rem', color: '#f59e0b', background: '#451a03', border: '1px solid #92400e', borderRadius: '999px', padding: '0.1rem 0.35rem' }}>
-                    -{data.pagesLeft}p
-                  </span>
-                )}
-                {group && (
-                  <span title={group.tema} style={{ fontSize: '0.75rem' }}>🔗</span>
-                )}
-                {hasResume && (
-                  <span title="PDF vinculado" style={{ fontSize: '0.75rem' }}>📄</span>
-                )}
-                {domStyle && (
-                  <span style={{ fontSize: '0.6rem', fontWeight: 700, padding: '0.1rem 0.35rem', borderRadius: '999px', background: domStyle.bg, border: `1px solid ${domStyle.border}`, color: domStyle.color }}>
-                    {domain}%
-                  </span>
-                )}
+              {/* Title row */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
+                <span style={{ fontSize: '1rem', flexShrink: 0, lineHeight: 1 }}>{info.icon}</span>
+                <span className="mono" style={{ fontSize: '0.68rem', color: 'var(--muted)', flexShrink: 0, minWidth: '1.4rem' }}>{idx + 1}</span>
+                <span style={{
+                  flex: 1, fontSize: '0.78rem', lineHeight: 1.35,
+                  color: status === 'done' ? 'var(--muted)' : 'var(--text)',
+                  textDecoration: status === 'done' ? 'line-through' : 'none',
+                }}>
+                  {ch.title}
+                </span>
+                <span className="mono" style={{ fontSize: '0.7rem', color: pctColor, flexShrink: 0, minWidth: '2.5rem', textAlign: 'right' }}>
+                  {pct}%
+                </span>
+                <div style={{ display: 'flex', gap: '0.3rem', flexShrink: 0 }}>
+                  {group    && <span title={group.tema} style={{ fontSize: '0.75rem' }}>🔗</span>}
+                  {domStyle && (
+                    <span style={{ fontSize: '0.6rem', fontWeight: 700, padding: '0.1rem 0.35rem', borderRadius: '999px', background: domStyle.bg, border: `1px solid ${domStyle.border}`, color: domStyle.color }}>
+                      {domain}%
+                    </span>
+                  )}
+                </div>
               </div>
+
+              {/* Progress bar */}
+              <div style={{ background: '#111120', borderRadius: 999, height: 3, overflow: 'hidden' }}>
+                <div style={{ width: `${pct}%`, height: '100%', background: barColor, borderRadius: 999 }} />
+              </div>
+
+              {/* Pages read (reading only) */}
+              {status === 'reading' && data?.pagesLeft != null && (
+                <div style={{ fontSize: '0.68rem', color: '#94a3b8', marginTop: '0.2rem' }}>
+                  {ch.pages - data.pagesLeft} / {ch.pages} páginas
+                </div>
+              )}
             </div>
           );
         })}
@@ -313,8 +346,6 @@ export default function ProgressView({
   const [activeTab,    setActiveTab]    = useState('livros');
   const [activeBook,   setActiveBook]   = useState('tratado');
   const [modalChapter, setModalChapter] = useState(null); // { chapter, bookKey }
-  const [theme,        setTheme]        = useState('');
-  const [origin,       setOrigin]       = useState('');
 
   const pending      = (queue || []).filter(r => !r.done && new Date(r.dueDate) <= new Date());
   const pendingTopic = (topicReviews || []).filter(r => !r.done && new Date(r.dueDate) <= new Date());
@@ -371,18 +402,10 @@ export default function ProgressView({
     showToast('+5 XP — Revisão marcada!', 'xp');
   };
 
-  const handleAddRevision = () => {
-    if (!theme.trim()) return;
-    onAddRevision(theme.trim(), origin.trim());
-    setTheme('');
-    setOrigin('');
-    showToast('✅ Revisões criadas! D+1, 7, 21, 45, 90', 'xp');
-  };
-
   const activeBookConfig = BOOKS_CONFIG.find(b => b.key === activeBook);
 
   return (
-    <div className="scroll-area animate-fadeIn" style={{ padding: '1.25rem 1rem 0' }}>
+    <div className="scroll-area animate-fadeIn" style={{ paddingTop: '1.25rem', paddingLeft: '1rem', paddingRight: '1rem' }}>
       {/* Main tabs */}
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem' }}>
         {[
@@ -431,15 +454,6 @@ export default function ProgressView({
             />
           )}
 
-          {/* Manual revision */}
-          <div className="card" style={{ marginTop: '0.75rem' }}>
-            <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--muted)', marginBottom: '0.75rem', letterSpacing: '0.05em' }}>
-              ➕ CRIAR REVISÃO MANUAL
-            </h3>
-            <input value={theme} onChange={e => setTheme(e.target.value)} placeholder="Tema (ex: Transtornos de Humor)" style={{ marginBottom: '0.5rem' }} />
-            <input value={origin} onChange={e => setOrigin(e.target.value)} placeholder="Origem (ex: Tratado cap.15)" style={{ marginBottom: '0.75rem' }} />
-            <button className="btn-primary" onClick={handleAddRevision}>Criar D+1 / 7 / 21 / 45 / 90</button>
-          </div>
         </div>
       )}
 
